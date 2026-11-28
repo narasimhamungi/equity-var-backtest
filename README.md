@@ -1,35 +1,12 @@
-# market-risk-lab
+# Equity portfolio VaR and expected shortfall backtest
 
 [![CI](https://github.com/narasimhamungi/market-risk-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/narasimhamungi/market-risk-lab/actions/workflows/ci.yml)
 
-Rolling 1-day Value-at-Risk and Expected Shortfall for a fixed-weight equity portfolio, computed three ways (historical simulation, parametric normal, Monte Carlo normal) and backtested with exception counts, the Kupiec test and Basel traffic-light zones. Prices are read from the gold layer of [marketdata-lakehouse](https://github.com/narasimhamungi/marketdata-lakehouse) and results are written back to the same Postgres database. The backtests are reported as they came out, including where the models fail them.
+Rolling one-day Value-at-Risk and expected shortfall for a fixed-weight equity portfolio, computed three ways (historical simulation, parametric normal, Monte Carlo normal) and backtested with exception counts, the Kupiec test and Basel traffic-light zones. Prices come from the gold layer of [marketdata-lakehouse](https://github.com/narasimhamungi/marketdata-lakehouse) and results are written back to the same Postgres database. The backtests are reported as they came out, including where the models fail.
 
-This is a self-initiated applied finance/analytics portfolio project. It is a small prototype built to be checkable. It is not a production risk system and has no connection to any employer, vendor or product.
+It is a small prototype built to be checked, not a production risk system: CI fails if any number in the results section below disagrees with the committed outputs.
 
-## Run
-
-Requirements: Python 3.12 or later, and the marketdata-lakehouse gold layer running in Postgres (see that repo for `docker compose up -d postgres` and `build_gold`).
-
-```
-pip install -r requirements.txt
-python -m market_risk_lab.run
-```
-
-That command pulls adjusted closes for the portfolios in `config/portfolios.yaml`, validates them, computes VaR and ES, runs the backtests, writes `risk.risk_results`, runs the rolling-exception SQL and regenerates everything in `outputs/`: `summary.json`, four CSVs and three charts per portfolio.
-
-The connection is read from `MDL_DB_HOST`, `MDL_DB_PORT`, `MDL_DB_NAME`, `MDL_DB_USER` and `MDL_DB_PASSWORD`. The defaults are the local development values published in the lakehouse's `docker-compose.yml`.
-
-The Results section below is not typed. `python -m market_risk_lab.report` renders it from `outputs/`, and CI runs `python -m market_risk_lab.report --check`, which fails if this file and the committed outputs disagree.
-
-### Without the lakehouse
-
-The numbers below depend on that database, so a fresh clone cannot reproduce them on its own. What a fresh clone can do is run the tests:
-
-```
-pytest -q
-```
-
-The unit tests need nothing else. The integration tests need any Postgres database whose name ends in `_test` (set `MDL_DB_NAME`); they create the three gold tables this project reads, fill them with seeded synthetic prices and run the whole pipeline. They refuse any database without that suffix because they truncate those tables. CI runs both sets on Python 3.12 and 3.14 against Postgres 16.
+[![One-page overview](docs/overview.png)](docs/overview.pdf)
 
 ## Results
 
@@ -108,7 +85,33 @@ This paragraph is inference. Nothing in the repo tests it.
 
 All three methods weight every day in the window equally, so they adapt slowly when volatility changes. Losses then exceed VaR several times in quick succession before the window catches up, and VaR stays high for a full window length after the shock has gone, which is the flat plateau visible in the historical-simulation line. That is the usual explanation for exceptions arriving in clusters, and for a model passing a frequency test over the full sample while spending long stretches in the yellow or red zone. Confirming it here would take an independence test and a volatility-weighted method, neither of which is built.
 
-## Methodology
+## Run it
+
+Requirements: Python 3.12 or later, and the marketdata-lakehouse gold layer running in Postgres (see that repo for `docker compose up -d postgres` and `build_gold`).
+
+```
+pip install -r requirements.txt
+python -m market_risk_lab.run
+python scripts/build_overview.py      # the one-page overview in docs/
+```
+
+That command pulls adjusted closes for the portfolios in `config/portfolios.yaml`, validates them, computes VaR and ES, runs the backtests, writes `risk.risk_results`, runs the rolling-exception SQL and regenerates everything in `outputs/`: `summary.json`, four CSVs and three charts per portfolio.
+
+The connection is read from `MDL_DB_HOST`, `MDL_DB_PORT`, `MDL_DB_NAME`, `MDL_DB_USER` and `MDL_DB_PASSWORD`. The defaults are the local development values published in the lakehouse's `docker-compose.yml`.
+
+The Results section below is not typed. `python -m market_risk_lab.report` renders it from `outputs/`, and CI runs `python -m market_risk_lab.report --check`, which fails if this file and the committed outputs disagree.
+
+### Without the lakehouse
+
+The numbers below depend on that database, so a fresh clone cannot reproduce them on its own. What a fresh clone can do is run the tests:
+
+```
+pytest -q
+```
+
+The unit tests need nothing else. The integration tests need any Postgres database whose name ends in `_test` (set `MDL_DB_NAME`); they create the three gold tables this project reads, fill them with seeded synthetic prices and run the whole pipeline. They refuse any database without that suffix because they truncate those tables. CI runs both sets on Python 3.12 and 3.14 against Postgres 16.
+
+## How it works
 
 **Conventions.** Simple returns. Portfolio return is fixed weights times asset returns, which means the portfolio is reset to its target weights every day. Loss is minus return. VaR and ES are positive numbers, as fractions of portfolio value. The forecast for day t uses the W returns before day t and is compared with the return on day t; a test perturbs the return on day t and requires the forecast for day t to be unchanged.
 
