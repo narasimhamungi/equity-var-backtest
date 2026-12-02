@@ -1,6 +1,6 @@
 # Equity portfolio VaR and expected shortfall backtest
 
-[![CI](https://github.com/narasimhamungi/market-risk-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/narasimhamungi/market-risk-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/narasimhamungi/equity-var-backtest/actions/workflows/ci.yml/badge.svg)](https://github.com/narasimhamungi/equity-var-backtest/actions/workflows/ci.yml)
 
 Rolling one-day Value-at-Risk and expected shortfall for a fixed-weight equity portfolio, computed three ways (historical simulation, parametric normal, Monte Carlo normal) and backtested with exception counts, the Kupiec test and Basel traffic-light zones. Prices come from the gold layer of [marketdata-lakehouse](https://github.com/narasimhamungi/marketdata-lakehouse) and results are written back to the same Postgres database. The backtests are reported as they came out, including where the models fail.
 
